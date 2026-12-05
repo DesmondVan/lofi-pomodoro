@@ -88,6 +88,7 @@ export function calculateStreak(history: Record<string, DailyRecord>): number {
 export function getDefaultState(): PersistedState {
   return {
     presets: DEFAULT_PRESETS,
+    customThemes: [],
     tasks: [
       {
         id: "sample-task-1",
@@ -123,6 +124,7 @@ export function loadState(): PersistedState {
     const def = getDefaultState();
     return {
       presets: parsed.presets && parsed.presets.length > 0 ? parsed.presets : def.presets,
+      customThemes: Array.isArray(parsed.customThemes) ? parsed.customThemes : [],
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : def.tasks,
       pinnedTaskId: parsed.pinnedTaskId ?? null,
       history: parsed.history ?? {},

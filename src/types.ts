@@ -2,7 +2,18 @@ export type Phase = "focus" | "shortBreak" | "longBreak";
 
 export type ChimeSound = "wooden" | "bowl" | "rhodes";
 
-export type ThemeId = "espresso" | "cream" | "matcha" | "midnight" | "sunset";
+export type BuiltinThemeId = "espresso" | "cream" | "matcha" | "midnight" | "sunset";
+
+export type ThemeId = BuiltinThemeId | (string & {});
+
+export interface CustomTheme {
+  id: string;
+  name: string;
+  bg: string;
+  text: string;
+  focusAccent: string;
+  breakAccent: string;
+}
 
 export type Language = "vi" | "en";
 
@@ -50,6 +61,7 @@ export interface WindowPos {
 
 export interface PersistedState {
   presets: TimerPreset[];
+  customThemes: CustomTheme[];
   tasks: TaskItem[];
   pinnedTaskId: string | null;
   history: Record<string, DailyRecord>;

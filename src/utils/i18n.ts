@@ -1,4 +1,4 @@
-import { ChimeSound, Language, Phase, ThemeId } from "../types";
+import { BuiltinThemeId, ChimeSound, Language, Phase } from "../types";
 
 export interface Translations {
   tabs: {
@@ -79,6 +79,22 @@ export interface Translations {
     language: string;
     languageDesc: string;
     theme: string;
+    addTheme: string;
+    themeStudioTitle: string;
+    themeNamePlaceholder: string;
+    colorBg: string;
+    colorText: string;
+    colorFocus: string;
+    colorBreak: string;
+    saveTheme: string;
+    cancel: string;
+    deleteTheme: string;
+    copyJson: string;
+    copiedJson: string;
+    importJsonBtn: string;
+    importPlaceholder: string;
+    importApply: string;
+    importError: string;
     acrylic: string;
     acrylicDesc: string;
     acrylicClear: string;
@@ -99,7 +115,7 @@ export interface Translations {
     chimeSoundDesc: string;
     previewSound: string;
   };
-  themes: Record<ThemeId, string>;
+  themes: Record<BuiltinThemeId, string>;
   chimes: Record<ChimeSound, { label: string; desc: string }>;
   notifications: {
     focusDoneTitle: string;
@@ -195,6 +211,22 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       language: "Ngôn ngữ",
       languageDesc: "Chọn ngôn ngữ hiển thị cho ứng dụng",
       theme: "Chủ đề giao diện (Theme)",
+      addTheme: "Tạo theme",
+      themeStudioTitle: "Tạo / nhập theme cộng đồng",
+      themeNamePlaceholder: "Tên theme (VD: Sakura, Nordic...)",
+      colorBg: "Màu nền",
+      colorText: "Màu chữ",
+      colorFocus: "Nhấn Focus",
+      colorBreak: "Nhấn Nghỉ",
+      saveTheme: "Lưu theme",
+      cancel: "Huỷ",
+      deleteTheme: "Xoá theme này",
+      copyJson: "Copy JSON",
+      copiedJson: "Đã copy!",
+      importJsonBtn: "Nhập JSON",
+      importPlaceholder: 'Dán mã JSON theme vào đây...',
+      importApply: "Nhập",
+      importError: "JSON theme không hợp lệ (cần name, bg, text, focusAccent, breakAccent).",
       acrylic: "Độ mờ nền Acrylic",
       acrylicDesc: "Giảm xuống để nhìn xuyên mờ nền nhiều hơn",
       acrylicClear: "Trong mờ",
@@ -319,6 +351,22 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       language: "Language",
       languageDesc: "Choose display language",
       theme: "Color theme",
+      addTheme: "New theme",
+      themeStudioTitle: "Create / import community theme",
+      themeNamePlaceholder: "Theme name (e.g. Sakura, Nordic...)",
+      colorBg: "Background",
+      colorText: "Text",
+      colorFocus: "Focus",
+      colorBreak: "Break",
+      saveTheme: "Save theme",
+      cancel: "Cancel",
+      deleteTheme: "Delete theme",
+      copyJson: "Copy JSON",
+      copiedJson: "Copied!",
+      importJsonBtn: "Import JSON",
+      importPlaceholder: "Paste theme JSON here...",
+      importApply: "Import",
+      importError: "Invalid theme JSON (needs name, bg, text, focusAccent, breakAccent).",
       acrylic: "Acrylic opacity",
       acrylicDesc: "Lower for more frosted glass transparency",
       acrylicClear: "Translucent",

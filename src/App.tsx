@@ -10,9 +10,10 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { AppSettings, PersistedState, Phase, TimerPreset } from "./types";
+import { AppSettings, CustomTheme, PersistedState, Phase, TimerPreset } from "./types";
 import { TRANSLATIONS } from "./utils/i18n";
 import { getTodayKey, loadState, saveState } from "./utils/storage";
+import { buildCustomThemeVars } from "./utils/themeUtils";
 import { playChime } from "./utils/sound";
 import {
   closeAppWindow,
@@ -49,6 +50,7 @@ export default function App() {
   const [expanded, setExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("timer");
   const [selectingForTimer, setSelectingForTimer] = useState(false);
+  const [previewCustomTheme, setPreviewCustomTheme] = useState<CustomTheme | null>(null);
 
   const activePreset = useMemo(() => {
     return state.presets.find((p) => p.id === state.settings.activePresetId) ?? state.presets[0];
@@ -276,6 +278,30 @@ export default function App() {
     }));
   };
 
+  const handleAddCustomTheme = (themeData: Omit<CustomTheme, "id">) => {
+    const newTheme: CustomTheme = {
+      ...themeData,
+      id: `custom-theme-${Date.now()}`,
+    };
+    setState((prev) => ({
+      ...prev,
+      customThemes: [...(prev.customThemes ?? []), newTheme],
+      settings: { ...prev.settings, theme: newTheme.id },
+    }));
+  };
+
+  const handleDeleteCustomTheme = (themeId: string) => {
+    setState((prev) => {
+      const remaining = (prev.customThemes ?? []).filter((ct) => ct.id !== themeId);
+      const nextTheme = prev.settings.theme === themeId ? "espresso" : prev.settings.theme;
+      return {
+        ...prev,
+        customThemes: remaining,
+        settings: { ...prev.settings, theme: nextTheme },
+      };
+    });
+  };
+
   const handleAddTask = (title: string, estimatedPomodoros: number) => {
     const newTask = {
       id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -357,10 +383,21 @@ export default function App() {
   const effectiveScale = getEffectiveScale(expanded, state.settings.widgetScale);
   const acrylicAlpha = Math.max(0.25, Math.min(0.96, state.settings.acrylicOpacity ?? 0.74));
 
+  const activeCustomTheme = useMemo(() => {
+    if (previewCustomTheme) return previewCustomTheme;
+    return (state.customThemes ?? []).find((ct) => ct.id === state.settings.theme) ?? null;
+  }, [previewCustomTheme, state.customThemes, state.settings.theme]);
+
+  const customThemeStyle = useMemo(
+    () => (activeCustomTheme ? buildCustomThemeVars(activeCustomTheme) : {}),
+    [activeCustomTheme]
+  );
+
   return (
     <div
-      className={`app-shell theme-${state.settings.theme} phase-${phase}`}
+      className={`app-shell ${activeCustomTheme ? "" : `theme-${state.settings.theme}`} phase-${phase}`}
       style={{
+        ...customThemeStyle,
         zoom: effectiveScale,
         ["--acrylic-alpha" as string]: acrylicAlpha,
       }}
@@ -507,11 +544,15 @@ export default function App() {
                 settings={state.settings}
                 presets={state.presets}
                 activePreset={activePreset}
+                customThemes={state.customThemes ?? []}
                 onUpdateSettings={handleUpdateSettings}
                 onUpdatePreset={handleUpdatePreset}
                 onAddPreset={handleAddPreset}
                 onDeletePreset={handleDeletePreset}
                 onSelectPreset={handleSelectPreset}
+                onAddCustomTheme={handleAddCustomTheme}
+                onDeleteCustomTheme={handleDeleteCustomTheme}
+                onPreviewCustomTheme={setPreviewCustomTheme}
               />
             )}
           </div>
