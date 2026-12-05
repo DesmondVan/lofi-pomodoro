@@ -178,18 +178,18 @@ export default function App() {
     if (!isRunning) return;
 
     const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          setTimeout(() => handlePhaseComplete(false), 0);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isRunning, handlePhaseComplete]);
+  }, [isRunning]);
+
+  // Trigger phase completion cleanly without killing the active interval
+  useEffect(() => {
+    if (isRunning && secondsLeft === 0) {
+      handlePhaseComplete(false);
+    }
+  }, [isRunning, secondsLeft, handlePhaseComplete]);
 
   const totalPhaseSeconds = getPhaseDurationSeconds(phase, activePreset);
   const progress = totalPhaseSeconds > 0 ? 1 - secondsLeft / totalPhaseSeconds : 0;
