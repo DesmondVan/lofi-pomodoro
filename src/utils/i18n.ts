@@ -98,6 +98,7 @@ export interface Translations {
     widgetScale: string;
     widgetScaleDesc: string;
     customizeTime: (presetName: string) => string;
+    defaultPresetLockedHint: string;
     focusMin: string;
     shortBreakMin: string;
     longBreakMin: string;
@@ -226,6 +227,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       widgetScale: "Kích thước widget",
       widgetScaleDesc: "Phóng to / thu nhỏ toàn bộ thanh widget nổi",
       customizeTime: (name) => `Tuỳ chỉnh thời gian (${name})`,
+      defaultPresetLockedHint: "Preset mặc định luôn được giữ nguyên. Bấm Lưu mới để tạo preset riêng.",
       focusMin: "Tập trung (phút)",
       shortBreakMin: "Nghỉ ngắn (phút)",
       longBreakMin: "Nghỉ dài (phút)",
@@ -362,6 +364,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       widgetScale: "Widget scale",
       widgetScaleDesc: "Resize the floating widget",
       customizeTime: (name) => `Customize timer (${name})`,
+      defaultPresetLockedHint: "Default presets stay locked. Click Save new to create your own preset.",
       focusMin: "Focus (min)",
       shortBreakMin: "Short break (min)",
       longBreakMin: "Long break (min)",

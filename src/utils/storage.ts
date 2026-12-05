@@ -121,8 +121,18 @@ export function loadState(): PersistedState {
     if (!raw) return getDefaultState();
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     const def = getDefaultState();
+    const defaultIds = new Set(DEFAULT_PRESETS.map((p) => p.id));
+    const customPresets = Array.isArray(parsed.presets)
+      ? parsed.presets.filter((p) => !p.isDefault && !defaultIds.has(p.id))
+      : [];
+    const mergedPresets = [...DEFAULT_PRESETS, ...customPresets];
+    const activeId =
+      parsed.settings?.activePresetId && mergedPresets.some((p) => p.id === parsed.settings?.activePresetId)
+        ? parsed.settings.activePresetId
+        : DEFAULT_PRESETS[0].id;
+
     return {
-      presets: parsed.presets && parsed.presets.length > 0 ? parsed.presets : def.presets,
+      presets: mergedPresets,
       customThemes: Array.isArray(parsed.customThemes) ? parsed.customThemes : [],
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : def.tasks,
       pinnedTaskId: parsed.pinnedTaskId ?? null,
@@ -130,6 +140,7 @@ export function loadState(): PersistedState {
       settings: {
         ...def.settings,
         ...(parsed.settings ?? {}),
+        activePresetId: activeId,
       },
       windowPos: parsed.windowPos ?? null,
     };

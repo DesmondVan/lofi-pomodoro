@@ -150,6 +150,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const clamp = (val: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(val) || min));
 
   const handleApplyCurrent = () => {
+    // Never overwrite built-in default presets (25/5/15, 50/10/25, 90/20/30)
+    if (activePreset.isDefault) return;
     onUpdatePreset({
       ...activePreset,
       focusMinutes: clamp(focusVal, 1, 180),
@@ -161,14 +163,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleSaveAsNew = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = newName.trim();
-    if (!trimmed) return;
+    const f = clamp(focusVal, 1, 180);
+    const s = clamp(shortVal, 1, 60);
+    const l = clamp(longVal, 1, 90);
+    const iv = clamp(intervalVal, 1, 10);
+    const fallbackName = settings.language === "en" ? `Custom ${f}/${s}` : `Tuỳ chỉnh ${f}/${s}`;
+    const trimmed = newName.trim() || fallbackName;
     onAddPreset({
-      name: trimmed,
-      focusMinutes: clamp(focusVal, 1, 180),
-      shortBreakMinutes: clamp(shortVal, 1, 60),
-      longBreakMinutes: clamp(longVal, 1, 90),
-      longBreakInterval: clamp(intervalVal, 1, 10),
+      name: trimmed.slice(0, 24),
+      focusMinutes: f,
+      shortBreakMinutes: s,
+      longBreakMinutes: l,
+      longBreakInterval: iv,
     });
     setNewName("");
   };
@@ -363,9 +369,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       <div className="lofi-card">
-        <div className="card-label-row">
+        <div className="card-label-row" style={{ marginBottom: activePreset.isDefault ? 2 : 6 }}>
           <span className="card-label">{t.settings.customizeTime(activePreset.name)}</span>
         </div>
+        {activePreset.isDefault && (
+          <div className="setting-desc" style={{ marginBottom: 4 }}>
+            {t.settings.defaultPresetLockedHint}
+          </div>
+        )}
 
         <div className="num-grid">
           <div className="num-field">
@@ -427,7 +438,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onChange={(e) => setNewName(e.target.value)}
             maxLength={24}
           />
-          <button className="btn-accent-sm" type="submit" disabled={!newName.trim()} style={{ flexShrink: 0 }}>
+          <button className="btn-accent-sm" type="submit" style={{ flexShrink: 0 }}>
             <Plus size={14} /> {t.settings.saveNew}
           </button>
         </form>
