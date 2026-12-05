@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+node_modules*/
+
+# Build outputs
+dist/
+src-tauri/target/
+installers/
+*.exe
+*.msi
+*.dmg
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

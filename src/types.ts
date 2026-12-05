@@ -1,0 +1,54 @@
+export type Phase = "focus" | "shortBreak" | "longBreak";
+
+export type ChimeSound = "wooden" | "bowl" | "rhodes";
+
+export type ThemeId = "espresso" | "cream" | "matcha" | "midnight" | "sunset";
+
+export interface TimerPreset {
+  id: string;
+  name: string;
+  focusMinutes: number;
+  shortBreakMinutes: number;
+  longBreakMinutes: number;
+  longBreakInterval: number;
+  isDefault?: boolean;
+}
+
+export interface TaskItem {
+  id: string;
+  title: string;
+  estimatedPomodoros: number;
+  completedPomodoros: number;
+  completed: boolean;
+  createdAt: string;
+}
+
+export interface DailyRecord {
+  date: string; // YYYY-MM-DD
+  completedSessions: number;
+  focusMinutes: number;
+}
+
+export interface AppSettings {
+  activePresetId: string;
+  autoStartNext: boolean;
+  soundEnabled: boolean;
+  chimeSound: ChimeSound;
+  dailyGoal: number;
+  theme: ThemeId;
+  widgetScale: number;
+}
+
+export interface WindowPos {
+  x: number;
+  y: number;
+}
+
+export interface PersistedState {
+  presets: TimerPreset[];
+  tasks: TaskItem[];
+  pinnedTaskId: string | null;
+  history: Record<string, DailyRecord>;
+  settings: AppSettings;
+  windowPos: WindowPos | null;
+}

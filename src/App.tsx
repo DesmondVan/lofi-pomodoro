@@ -1,0 +1,470 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  BarChart3,
+  ChevronUp,
+  Clock,
+  Coffee,
+  ListTodo,
+  SlidersHorizontal,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import { AppSettings, PersistedState, Phase, TimerPreset } from "./types";
+import { getTodayKey, loadState, saveState } from "./utils/storage";
+import { playChime } from "./utils/sound";
+import {
+  closeAppWindow,
+  getEffectiveScale,
+  resizeWidgetWindow,
+  restoreWindowPosition,
+  sendDesktopNotification,
+  startWindowDrag,
+  subscribeWindowMove,
+} from "./utils/tauriWindow";
+import { CollapsedPill } from "./components/CollapsedPill";
+import { TimerView } from "./components/TimerView";
+import { GoalsView } from "./components/GoalsView";
+import { StatsView } from "./components/StatsView";
+import { SettingsView } from "./components/SettingsView";
+
+type TabId = "timer" | "goals" | "stats" | "settings";
+
+function getPhaseDurationSeconds(phase: Phase, preset: TimerPreset): number {
+  if (phase === "focus") return preset.focusMinutes * 60;
+  if (phase === "shortBreak") return preset.shortBreakMinutes * 60;
+  return preset.longBreakMinutes * 60;
+}
+
+function formatTime(totalSeconds: number): string {
+  const safe = Math.max(0, totalSeconds);
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+export default function App() {
+  const [state, setState] = useState<PersistedState>(() => loadState());
+  const [expanded, setExpanded] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabId>("timer");
+
+  const activePreset = useMemo(() => {
+    return state.presets.find((p) => p.id === state.settings.activePresetId) ?? state.presets[0];
+  }, [state.presets, state.settings.activePresetId]);
+
+  const [phase, setPhase] = useState<Phase>("focus");
+  const [secondsLeft, setSecondsLeft] = useState<number>(() =>
+    getPhaseDurationSeconds("focus", activePreset)
+  );
+  const [isRunning, setIsRunning] = useState(false);
+  const [cycleCount, setCycleCount] = useState(0);
+  const [alertFlash, setAlertFlash] = useState(false);
+
+  // Refs for accurate timer callback without stale closures
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const activePresetRef = useRef(activePreset);
+  activePresetRef.current = activePreset;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const cycleCountRef = useRef(cycleCount);
+  cycleCountRef.current = cycleCount;
+
+  // Persist state on change
+  useEffect(() => {
+    saveState(state);
+  }, [state]);
+
+  // Restore saved window position & subscribe to moves
+  useEffect(() => {
+    restoreWindowPosition(stateRef.current.windowPos);
+
+    let cleanup = () => {};
+    subscribeWindowMove((pos) => {
+      setState((prev) => ({ ...prev, windowPos: pos }));
+    }).then((unlisten) => {
+      cleanup = unlisten;
+    });
+
+    return () => cleanup();
+  }, []);
+
+  // Resize window whenever expanded mode or widgetScale changes
+  useEffect(() => {
+    resizeWidgetWindow(expanded, state.settings.widgetScale);
+  }, [expanded, state.settings.widgetScale]);
+
+  const handleSetExpanded = useCallback((next: boolean) => {
+    setExpanded(next);
+  }, []);
+
+  const handlePhaseComplete = useCallback((skipped = false) => {
+    const curPhase = phaseRef.current;
+    const preset = activePresetRef.current;
+    const curState = stateRef.current;
+
+    if (!skipped) {
+      if (curState.settings.soundEnabled) {
+        playChime(curState.settings.chimeSound);
+      }
+      setAlertFlash(true);
+    }
+
+    if (curPhase === "focus") {
+      const nextCycle = cycleCountRef.current + 1;
+      setCycleCount(nextCycle);
+
+      if (!skipped) {
+        const today = getTodayKey();
+        setState((prev) => {
+          const prevDay = prev.history[today] ?? {
+            date: today,
+            completedSessions: 0,
+            focusMinutes: 0,
+          };
+          const updatedTasks = prev.tasks.map((t) =>
+            t.id === prev.pinnedTaskId
+              ? { ...t, completedPomodoros: t.completedPomodoros + 1 }
+              : t
+          );
+          return {
+            ...prev,
+            tasks: updatedTasks,
+            history: {
+              ...prev.history,
+              [today]: {
+                date: today,
+                completedSessions: prevDay.completedSessions + 1,
+                focusMinutes: prevDay.focusMinutes + preset.focusMinutes,
+              },
+            },
+          };
+        });
+      }
+
+      const isLong = nextCycle % preset.longBreakInterval === 0;
+      const nextPhase: Phase = isLong ? "longBreak" : "shortBreak";
+      setPhase(nextPhase);
+      setSecondsLeft(getPhaseDurationSeconds(nextPhase, preset));
+
+      if (!skipped) {
+        sendDesktopNotification(
+          "Hoàn thành phiên tập trung!",
+          isLong
+            ? `Tuyệt vời! Đến giờ nghỉ dài ${preset.longBreakMinutes} phút.`
+            : `Nghỉ ngắn ${preset.shortBreakMinutes} phút để thư giãn mắt nhé.`
+        );
+      }
+
+      setIsRunning(!skipped && curState.settings.autoStartNext);
+    } else {
+      const nextPhase: Phase = "focus";
+      setPhase(nextPhase);
+      setSecondsLeft(getPhaseDurationSeconds(nextPhase, preset));
+
+      if (!skipped) {
+        sendDesktopNotification(
+          "Hết giờ nghỉ rồi!",
+          `Sẵn sàng cho phiên tập trung ${preset.focusMinutes} phút tiếp theo.`
+        );
+      }
+
+      setIsRunning(!skipped && curState.settings.autoStartNext);
+    }
+  }, []);
+
+  // Countdown tick
+  useEffect(() => {
+    if (!isRunning) return;
+
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          setTimeout(() => handlePhaseComplete(false), 0);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isRunning, handlePhaseComplete]);
+
+  const totalPhaseSeconds = getPhaseDurationSeconds(phase, activePreset);
+  const progress = totalPhaseSeconds > 0 ? 1 - secondsLeft / totalPhaseSeconds : 0;
+  const timeDisplay = formatTime(secondsLeft);
+
+  const pinnedTask = useMemo(
+    () => state.tasks.find((t) => t.id === state.pinnedTaskId) ?? null,
+    [state.tasks, state.pinnedTaskId]
+  );
+
+  const todaySessions = state.history[getTodayKey()]?.completedSessions ?? 0;
+
+  const handleSelectPhase = (nextPhase: Phase) => {
+    setAlertFlash(false);
+    setIsRunning(false);
+    setPhase(nextPhase);
+    setSecondsLeft(getPhaseDurationSeconds(nextPhase, activePreset));
+  };
+
+  const handleReset = () => {
+    setAlertFlash(false);
+    setIsRunning(false);
+    setSecondsLeft(getPhaseDurationSeconds(phase, activePreset));
+  };
+
+  const handleSelectPreset = (presetId: string) => {
+    const found = state.presets.find((p) => p.id === presetId);
+    if (!found) return;
+    setAlertFlash(false);
+    setIsRunning(false);
+    setState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, activePresetId: presetId },
+    }));
+    setSecondsLeft(getPhaseDurationSeconds(phase, found));
+  };
+
+  const handleUpdatePreset = (updated: TimerPreset) => {
+    setState((prev) => ({
+      ...prev,
+      presets: prev.presets.map((p) => (p.id === updated.id ? updated : p)),
+    }));
+    if (updated.id === activePreset.id && !isRunning) {
+      setSecondsLeft(getPhaseDurationSeconds(phase, updated));
+    }
+  };
+
+  const handleAddPreset = (presetData: Omit<TimerPreset, "id">) => {
+    const newPreset: TimerPreset = {
+      ...presetData,
+      id: `custom-${Date.now()}`,
+      isDefault: false,
+    };
+    setState((prev) => ({
+      ...prev,
+      presets: [...prev.presets, newPreset],
+      settings: { ...prev.settings, activePresetId: newPreset.id },
+    }));
+    setIsRunning(false);
+    setSecondsLeft(getPhaseDurationSeconds(phase, newPreset));
+  };
+
+  const handleDeletePreset = (presetId: string) => {
+    setState((prev) => {
+      const remaining = prev.presets.filter((p) => p.id !== presetId);
+      const nextActiveId =
+        prev.settings.activePresetId === presetId ? remaining[0].id : prev.settings.activePresetId;
+      return {
+        ...prev,
+        presets: remaining,
+        settings: { ...prev.settings, activePresetId: nextActiveId },
+      };
+    });
+  };
+
+  const handleUpdateSettings = (partial: Partial<AppSettings>) => {
+    setState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, ...partial },
+    }));
+  };
+
+  const handleAddTask = (title: string, estimatedPomodoros: number) => {
+    const newTask = {
+      id: `task-${Date.now()}`,
+      title,
+      estimatedPomodoros,
+      completedPomodoros: 0,
+      completed: false,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      tasks: [newTask, ...prev.tasks],
+      pinnedTaskId: prev.pinnedTaskId ?? newTask.id,
+    }));
+  };
+
+  const handleToggleComplete = (taskId: string) => {
+    setState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, completed: !t.completed } : t)),
+    }));
+  };
+
+  const handlePinTask = (taskId: string) => {
+    setState((prev) => ({
+      ...prev,
+      pinnedTaskId: taskId,
+    }));
+  };
+
+  const handleDeleteTask = (taskId: string) => {
+    setState((prev) => {
+      const remaining = prev.tasks.filter((t) => t.id !== taskId);
+      const nextPinned =
+        prev.pinnedTaskId === taskId ? remaining.find((t) => !t.completed)?.id ?? null : prev.pinnedTaskId;
+      return {
+        ...prev,
+        tasks: remaining,
+        pinnedTaskId: nextPinned,
+      };
+    });
+  };
+
+  const phaseLabel =
+    phase === "focus" ? "Tập trung" : phase === "shortBreak" ? "Nghỉ ngắn" : "Nghỉ dài";
+
+  const handleHeaderDrag = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("button")) return;
+    setAlertFlash(false);
+    startWindowDrag();
+  };
+
+  const effectiveScale = getEffectiveScale(expanded, state.settings.widgetScale);
+
+  return (
+    <div
+      className={`app-shell theme-${state.settings.theme} phase-${phase}`}
+      style={{ zoom: effectiveScale }}
+    >
+      {!expanded ? (
+        <CollapsedPill
+          timeDisplay={timeDisplay}
+          progress={progress}
+          isRunning={isRunning}
+          phase={phase}
+          pinnedTask={pinnedTask}
+          alertFlash={alertFlash}
+          onToggleRun={() => setIsRunning((r) => !r)}
+          onExpand={() => handleSetExpanded(true)}
+          onDismissAlert={() => setAlertFlash(false)}
+        />
+      ) : (
+        <div
+          className={`expanded-panel ${alertFlash ? "alert-flash" : ""}`}
+          onClick={() => alertFlash && setAlertFlash(false)}
+        >
+          <div className="panel-header" onMouseDown={handleHeaderDrag} title="Kéo để di chuyển">
+            <div className="brand-row">
+              <div className="brand-icon">
+                <Coffee size={14} />
+              </div>
+              <span className="brand-title">Lofi Pomodoro</span>
+              <span className="phase-chip">{phaseLabel}</span>
+            </div>
+
+            <div className="header-actions">
+              <button
+                className="icon-btn"
+                onClick={() => handleUpdateSettings({ soundEnabled: !state.settings.soundEnabled })}
+                title={state.settings.soundEnabled ? "Tắt tiếng chuông" : "Bật tiếng chuông"}
+              >
+                {state.settings.soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+              </button>
+              <button
+                className="icon-btn"
+                onClick={() => handleSetExpanded(false)}
+                title="Thu gọn thành thanh nổi"
+              >
+                <ChevronUp size={17} />
+              </button>
+              <button
+                className="icon-btn danger"
+                onClick={closeAppWindow}
+                title="Đóng ứng dụng"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          </div>
+
+          <div className="nav-tabs">
+            <button
+              className={`nav-tab ${activeTab === "timer" ? "active" : ""}`}
+              onClick={() => setActiveTab("timer")}
+            >
+              <Clock size={13} /> Đồng hồ
+            </button>
+            <button
+              className={`nav-tab ${activeTab === "goals" ? "active" : ""}`}
+              onClick={() => setActiveTab("goals")}
+            >
+              <ListTodo size={13} /> Mục tiêu
+            </button>
+            <button
+              className={`nav-tab ${activeTab === "stats" ? "active" : ""}`}
+              onClick={() => setActiveTab("stats")}
+            >
+              <BarChart3 size={13} /> Thống kê
+            </button>
+            <button
+              className={`nav-tab ${activeTab === "settings" ? "active" : ""}`}
+              onClick={() => setActiveTab("settings")}
+            >
+              <SlidersHorizontal size={13} /> Cài đặt
+            </button>
+          </div>
+
+          <div className="panel-body">
+            {activeTab === "timer" && (
+              <TimerView
+                phase={phase}
+                timeDisplay={timeDisplay}
+                progress={progress}
+                isRunning={isRunning}
+                cycleCount={cycleCount}
+                activePreset={activePreset}
+                presets={state.presets}
+                pinnedTask={pinnedTask}
+                todaySessions={todaySessions}
+                dailyGoal={state.settings.dailyGoal}
+                onSelectPhase={handleSelectPhase}
+                onToggleRun={() => setIsRunning((r) => !r)}
+                onReset={handleReset}
+                onSkip={() => handlePhaseComplete(true)}
+                onSelectPreset={handleSelectPreset}
+                onGoToGoals={() => setActiveTab("goals")}
+              />
+            )}
+
+            {activeTab === "goals" && (
+              <GoalsView
+                tasks={state.tasks}
+                pinnedTaskId={state.pinnedTaskId}
+                todaySessions={todaySessions}
+                dailyGoal={state.settings.dailyGoal}
+                onChangeDailyGoal={(dailyGoal) => handleUpdateSettings({ dailyGoal })}
+                onAddTask={handleAddTask}
+                onToggleComplete={handleToggleComplete}
+                onPinTask={handlePinTask}
+                onDeleteTask={handleDeleteTask}
+              />
+            )}
+
+            {activeTab === "stats" && (
+              <StatsView history={state.history} dailyGoal={state.settings.dailyGoal} />
+            )}
+
+            {activeTab === "settings" && (
+              <SettingsView
+                settings={state.settings}
+                presets={state.presets}
+                activePreset={activePreset}
+                onUpdateSettings={handleUpdateSettings}
+                onUpdatePreset={handleUpdatePreset}
+                onAddPreset={handleAddPreset}
+                onDeletePreset={handleDeletePreset}
+                onSelectPreset={handleSelectPreset}
+              />
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
