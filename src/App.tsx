@@ -47,6 +47,7 @@ export default function App() {
   const [state, setState] = useState<PersistedState>(() => loadState());
   const [expanded, setExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("timer");
+  const [selectingForTimer, setSelectingForTimer] = useState(false);
 
   const activePreset = useMemo(() => {
     return state.presets.find((p) => p.id === state.settings.activePresetId) ?? state.presets[0];
@@ -274,18 +275,23 @@ export default function App() {
 
   const handleAddTask = (title: string, estimatedPomodoros: number) => {
     const newTask = {
-      id: `task-${Date.now()}`,
+      id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       title,
       estimatedPomodoros,
       completedPomodoros: 0,
       completed: false,
       createdAt: new Date().toISOString(),
     };
-    setState((prev) => ({
-      ...prev,
-      tasks: [newTask, ...prev.tasks],
-      pinnedTaskId: prev.pinnedTaskId ?? newTask.id,
-    }));
+    setState((prev) => {
+      const pinnedStillExists = prev.tasks.some(
+        (t) => t.id === prev.pinnedTaskId && !t.completed
+      );
+      return {
+        ...prev,
+        tasks: [newTask, ...prev.tasks],
+        pinnedTaskId: pinnedStillExists ? prev.pinnedTaskId : newTask.id,
+      };
+    });
   };
 
   const handleToggleComplete = (taskId: string) => {
@@ -296,23 +302,43 @@ export default function App() {
   };
 
   const handlePinTask = (taskId: string) => {
-    setState((prev) => ({
-      ...prev,
-      pinnedTaskId: taskId,
-    }));
+    setState((prev) => {
+      if (!prev.tasks.some((t) => t.id === taskId)) return prev;
+      return {
+        ...prev,
+        pinnedTaskId: taskId,
+      };
+    });
+    if (selectingForTimer) {
+      setSelectingForTimer(false);
+      setActiveTab("timer");
+    }
   };
 
   const handleDeleteTask = (taskId: string) => {
+    const wasPinned = stateRef.current.pinnedTaskId === taskId;
     setState((prev) => {
       const remaining = prev.tasks.filter((t) => t.id !== taskId);
+      const pinnedExists = remaining.some((t) => t.id === prev.pinnedTaskId);
       const nextPinned =
-        prev.pinnedTaskId === taskId ? remaining.find((t) => !t.completed)?.id ?? null : prev.pinnedTaskId;
+        prev.pinnedTaskId === taskId || !pinnedExists
+          ? remaining.find((t) => !t.completed)?.id ?? remaining[0]?.id ?? null
+          : prev.pinnedTaskId;
       return {
         ...prev,
         tasks: remaining,
         pinnedTaskId: nextPinned,
       };
     });
+
+    // If the currently running/pinned task was deleted, reset the timer cleanly
+    if (wasPinned) {
+      setAlertFlash(false);
+      setIsRunning(false);
+      setPhase("focus");
+      setCycleCount(0);
+      setSecondsLeft(getPhaseDurationSeconds("focus", activePresetRef.current));
+    }
   };
 
   const phaseLabel =
@@ -386,25 +412,37 @@ export default function App() {
           <div className="nav-tabs">
             <button
               className={`nav-tab ${activeTab === "timer" ? "active" : ""}`}
-              onClick={() => setActiveTab("timer")}
+              onClick={() => {
+                setSelectingForTimer(false);
+                setActiveTab("timer");
+              }}
             >
               <Clock size={13} /> Đồng hồ
             </button>
             <button
               className={`nav-tab ${activeTab === "goals" ? "active" : ""}`}
-              onClick={() => setActiveTab("goals")}
+              onClick={() => {
+                setSelectingForTimer(false);
+                setActiveTab("goals");
+              }}
             >
               <ListTodo size={13} /> Mục tiêu
             </button>
             <button
               className={`nav-tab ${activeTab === "stats" ? "active" : ""}`}
-              onClick={() => setActiveTab("stats")}
+              onClick={() => {
+                setSelectingForTimer(false);
+                setActiveTab("stats");
+              }}
             >
               <BarChart3 size={13} /> Thống kê
             </button>
             <button
               className={`nav-tab ${activeTab === "settings" ? "active" : ""}`}
-              onClick={() => setActiveTab("settings")}
+              onClick={() => {
+                setSelectingForTimer(false);
+                setActiveTab("settings");
+              }}
             >
               <SlidersHorizontal size={13} /> Cài đặt
             </button>
@@ -428,7 +466,10 @@ export default function App() {
                 onReset={handleReset}
                 onSkip={() => handlePhaseComplete(true)}
                 onSelectPreset={handleSelectPreset}
-                onGoToGoals={() => setActiveTab("goals")}
+                onGoToGoals={() => {
+                  setSelectingForTimer(true);
+                  setActiveTab("goals");
+                }}
               />
             )}
 
