@@ -4,6 +4,8 @@ export type ChimeSound = "wooden" | "bowl" | "rhodes";
 
 export type ThemeId = "espresso" | "cream" | "matcha" | "midnight" | "sunset";
 
+export type Language = "vi" | "en";
+
 export interface TimerPreset {
   id: string;
   name: string;
@@ -37,6 +39,8 @@ export interface AppSettings {
   dailyGoal: number;
   theme: ThemeId;
   widgetScale: number;
+  language: Language;
+  acrylicOpacity: number;
 }
 
 export interface WindowPos {

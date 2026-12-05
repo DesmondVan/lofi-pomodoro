@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { Plus, Trash2, Volume2 } from "lucide-react";
-import { AppSettings, ChimeSound, ThemeId, TimerPreset } from "../types";
+import { AppSettings, ChimeSound, Language, ThemeId, TimerPreset } from "../types";
+import { Translations } from "../utils/i18n";
 import { playChime } from "../utils/sound";
 
 interface SettingsViewProps {
+  t: Translations;
   settings: AppSettings;
   presets: TimerPreset[];
   activePreset: TimerPreset;
@@ -14,23 +16,25 @@ interface SettingsViewProps {
   onSelectPreset: (presetId: string) => void;
 }
 
-const CHIME_LIST: { id: ChimeSound; label: string; desc: string }[] = [
-  { id: "wooden", label: "Chuông gỗ ấm", desc: "2 nốt marimba nhẹ nhàng" },
-  { id: "bowl", label: "Bát xoay (Singing Bowl)", desc: "Ngân vang êm dịu" },
-  { id: "rhodes", label: "Phím Rhodes Lo-fi", desc: "Hợp âm ấm áp thư giãn" },
-];
+const CHIME_IDS: ChimeSound[] = ["wooden", "bowl", "rhodes"];
 
-const THEME_LIST: { id: ThemeId; name: string; bg: string; accent: string }[] = [
-  { id: "espresso", name: "Cà phê tối", bg: "#241d1a", accent: "#d97757" },
-  { id: "cream", name: "Giấy kem sáng", bg: "#f5ede2", accent: "#c85f3e" },
-  { id: "matcha", name: "Trà xanh Matcha", bg: "#1a231d", accent: "#8eb67d" },
-  { id: "midnight", name: "Đêm mưa Lo-fi", bg: "#1a1d2a", accent: "#e08a7a" },
-  { id: "sunset", name: "Hoàng hôn ấm", bg: "#271b20", accent: "#ea8e5c" },
+const THEME_SWATCHES: { id: ThemeId; bg: string; accent: string }[] = [
+  { id: "espresso", bg: "#241d1a", accent: "#d97757" },
+  { id: "cream", bg: "#f5ede2", accent: "#c85f3e" },
+  { id: "matcha", bg: "#1a231d", accent: "#8eb67d" },
+  { id: "midnight", bg: "#1a1d2a", accent: "#e08a7a" },
+  { id: "sunset", bg: "#271b20", accent: "#ea8e5c" },
 ];
 
 const SCALE_OPTIONS = [0.8, 0.9, 1, 1.25, 1.5, 2];
 
+const LANGUAGES: { id: Language; label: string }[] = [
+  { id: "vi", label: "Tiếng Việt" },
+  { id: "en", label: "English" },
+];
+
 export const SettingsView: React.FC<SettingsViewProps> = ({
+  t,
   settings,
   presets,
   activePreset,
@@ -46,7 +50,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [longVal, setLongVal] = useState(activePreset.longBreakMinutes);
   const [intervalVal, setIntervalVal] = useState(activePreset.longBreakInterval);
 
-  // Sync local inputs when switching preset
   React.useEffect(() => {
     setFocusVal(activePreset.focusMinutes);
     setShortVal(activePreset.shortBreakMinutes);
@@ -80,23 +83,43 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setNewName("");
   };
 
+  const acrylicPct = Math.round((settings.acrylicOpacity ?? 0.74) * 100);
+
   return (
     <>
       <div className="lofi-card">
+        <div className="card-label-row" style={{ marginBottom: 2 }}>
+          <span className="card-label">{t.settings.language}</span>
+        </div>
+        <div className="setting-desc">{t.settings.languageDesc}</div>
+        <div className="lang-grid">
+          {LANGUAGES.map((lang) => (
+            <button
+              key={lang.id}
+              className={`lang-btn ${settings.language === lang.id ? "selected" : ""}`}
+              onClick={() => onUpdateSettings({ language: lang.id })}
+            >
+              {lang.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="lofi-card">
         <div className="card-label-row">
-          <span className="card-label">Chủ đề giao diện (Theme)</span>
+          <span className="card-label">{t.settings.theme}</span>
         </div>
         <div className="theme-grid">
-          {THEME_LIST.map((t) => (
+          {THEME_SWATCHES.map((sw) => (
             <button
-              key={t.id}
-              className={`theme-option ${settings.theme === t.id ? "selected" : ""}`}
-              onClick={() => onUpdateSettings({ theme: t.id })}
+              key={sw.id}
+              className={`theme-option ${settings.theme === sw.id ? "selected" : ""}`}
+              onClick={() => onUpdateSettings({ theme: sw.id })}
             >
-              <span className="theme-swatch" style={{ background: t.bg }}>
-                <span className="theme-swatch-dot" style={{ background: t.accent }} />
+              <span className="theme-swatch" style={{ background: sw.bg }}>
+                <span className="theme-swatch-dot" style={{ background: sw.accent }} />
               </span>
-              <span className="theme-name">{t.name}</span>
+              <span className="theme-name">{t.themes[sw.id]}</span>
             </button>
           ))}
         </div>
@@ -104,12 +127,37 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       <div className="lofi-card">
         <div className="card-label-row" style={{ marginBottom: 2 }}>
-          <span className="card-label">Kích thước widget</span>
+          <span className="card-label">{t.settings.acrylic}</span>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 11.5, color: "var(--phase-accent)" }}>
+            {acrylicPct}%
+          </span>
+        </div>
+        <div className="setting-desc">{t.settings.acrylicDesc}</div>
+        <div className="slider-wrap">
+          <input
+            className="lofi-slider"
+            type="range"
+            min={25}
+            max={96}
+            step={1}
+            value={acrylicPct}
+            onChange={(e) => onUpdateSettings({ acrylicOpacity: Number(e.target.value) / 100 })}
+          />
+          <div className="slider-labels">
+            <span>{t.settings.acrylicClear}</span>
+            <span>{t.settings.acrylicSolid}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="lofi-card">
+        <div className="card-label-row" style={{ marginBottom: 2 }}>
+          <span className="card-label">{t.settings.widgetScale}</span>
           <span style={{ fontFamily: "var(--font-mono)", fontSize: 11.5, color: "var(--phase-accent)" }}>
             {settings.widgetScale}x
           </span>
         </div>
-        <div className="setting-desc">Phóng to / thu nhỏ toàn bộ thanh widget nổi</div>
+        <div className="setting-desc">{t.settings.widgetScaleDesc}</div>
         <div className="scale-grid">
           {SCALE_OPTIONS.map((val) => (
             <button
@@ -125,12 +173,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       <div className="lofi-card">
         <div className="card-label-row">
-          <span className="card-label">Tuỳ chỉnh thời gian ({activePreset.name})</span>
+          <span className="card-label">{t.settings.customizeTime(activePreset.name)}</span>
         </div>
 
         <div className="num-grid">
           <div className="num-field">
-            <label>Tập trung (phút)</label>
+            <label>{t.settings.focusMin}</label>
             <input
               className="lofi-input"
               type="number"
@@ -142,7 +190,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
           </div>
           <div className="num-field">
-            <label>Nghỉ ngắn (phút)</label>
+            <label>{t.settings.shortBreakMin}</label>
             <input
               className="lofi-input"
               type="number"
@@ -154,7 +202,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
           </div>
           <div className="num-field">
-            <label>Nghỉ dài (phút)</label>
+            <label>{t.settings.longBreakMin}</label>
             <input
               className="lofi-input"
               type="number"
@@ -166,7 +214,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
           </div>
           <div className="num-field">
-            <label>Số phiên trước nghỉ dài</label>
+            <label>{t.settings.longBreakInterval}</label>
             <input
               className="lofi-input"
               type="number"
@@ -183,13 +231,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <input
             className="lofi-input"
             type="text"
-            placeholder="Đặt tên để lưu thành preset mới..."
+            placeholder={t.settings.newPresetPlaceholder}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             maxLength={24}
           />
           <button className="btn-accent-sm" type="submit" disabled={!newName.trim()} style={{ flexShrink: 0 }}>
-            <Plus size={14} /> Lưu mới
+            <Plus size={14} /> {t.settings.saveNew}
           </button>
         </form>
 
@@ -202,14 +250,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               >
                 {p.name}{" "}
                 <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-latte)" }}>
-                  {p.focusMinutes}/{p.shortBreakMinutes}/{p.longBreakMinutes}p
+                  {p.focusMinutes}/{p.shortBreakMinutes}/{p.longBreakMinutes}
+                  {t.stats.minShort}
                 </span>
               </button>
               {!p.isDefault && (
                 <button
                   className="mini-icon-btn danger"
                   onClick={() => onDeletePreset(p.id)}
-                  title="Xoá preset này"
+                  title={t.settings.deletePreset}
                 >
                   <Trash2 size={13} />
                 </button>
@@ -222,8 +271,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="lofi-card">
         <div className="setting-row">
           <div>
-            <div className="setting-title">Tự động chuyển phiên</div>
-            <div className="setting-desc">Tự đếm tiếp giờ nghỉ / giờ làm khi hết giờ</div>
+            <div className="setting-title">{t.settings.autoStart}</div>
+            <div className="setting-desc">{t.settings.autoStartDesc}</div>
           </div>
           <button
             className={`toggle-switch ${settings.autoStartNext ? "on" : ""}`}
@@ -239,8 +288,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="lofi-card">
         <div className="setting-row">
           <div>
-            <div className="setting-title">Âm thanh chuông báo</div>
-            <div className="setting-desc">Phát chuông êm dịu khi hoàn thành phiên</div>
+            <div className="setting-title">{t.settings.chimeSound}</div>
+            <div className="setting-desc">{t.settings.chimeSoundDesc}</div>
           </div>
           <button
             className={`toggle-switch ${settings.soundEnabled ? "on" : ""}`}
@@ -253,30 +302,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         <div className="chime-options">
-          {CHIME_LIST.map((c) => (
-            <div
-              key={c.id}
-              className={`chime-row ${settings.chimeSound === c.id ? "selected" : ""}`}
-            >
-              <button
-                className="chime-select-btn"
-                onClick={() => {
-                  onUpdateSettings({ chimeSound: c.id });
-                  playChime(c.id);
-                }}
-              >
-                <div>{c.label}</div>
-                <div style={{ fontSize: 10.5, color: "var(--text-muted)", fontWeight: 400 }}>{c.desc}</div>
-              </button>
-              <button
-                className="mini-icon-btn"
-                onClick={() => playChime(c.id)}
-                title="Nghe thử"
-              >
-                <Volume2 size={14} />
-              </button>
-            </div>
-          ))}
+          {CHIME_IDS.map((id) => {
+            const c = t.chimes[id];
+            return (
+              <div key={id} className={`chime-row ${settings.chimeSound === id ? "selected" : ""}`}>
+                <button
+                  className="chime-select-btn"
+                  onClick={() => {
+                    onUpdateSettings({ chimeSound: id });
+                    playChime(id);
+                  }}
+                >
+                  <div>{c.label}</div>
+                  <div style={{ fontSize: 10.5, color: "var(--text-muted)", fontWeight: 400 }}>{c.desc}</div>
+                </button>
+                <button className="mini-icon-btn" onClick={() => playChime(id)} title={t.settings.previewSound}>
+                  <Volume2 size={14} />
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
     </>

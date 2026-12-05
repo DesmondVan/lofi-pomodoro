@@ -40,8 +40,7 @@ export function getTodayKey(): string {
   return `${y}-${m}-${d}`;
 }
 
-export function getLast7DaysKeys(): { key: string; label: string; isToday: boolean }[] {
-  const dayNames = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+export function getLast7DaysKeys(dayNames: string[]): { key: string; label: string; isToday: boolean }[] {
   const result: { key: string; label: string; isToday: boolean }[] = [];
   const today = new Date();
 
@@ -109,6 +108,8 @@ export function getDefaultState(): PersistedState {
       dailyGoal: 8,
       theme: "espresso",
       widgetScale: 1,
+      language: "vi",
+      acrylicOpacity: 0.74,
     },
     windowPos: null,
   };

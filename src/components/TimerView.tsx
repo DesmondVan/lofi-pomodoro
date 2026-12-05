@@ -1,8 +1,10 @@
 import React from "react";
 import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { Phase, TaskItem, TimerPreset } from "../types";
+import { Translations } from "../utils/i18n";
 
 interface TimerViewProps {
+  t: Translations;
   phase: Phase;
   timeDisplay: string;
   progress: number;
@@ -22,6 +24,7 @@ interface TimerViewProps {
 }
 
 export const TimerView: React.FC<TimerViewProps> = ({
+  t,
   phase,
   timeDisplay,
   progress,
@@ -51,19 +54,19 @@ export const TimerView: React.FC<TimerViewProps> = ({
           className={`phase-btn ${phase === "focus" ? "active" : ""}`}
           onClick={() => onSelectPhase("focus")}
         >
-          Tập trung
+          {t.phases.focus}
         </button>
         <button
           className={`phase-btn ${phase === "shortBreak" ? "active" : ""}`}
           onClick={() => onSelectPhase("shortBreak")}
         >
-          Nghỉ ngắn
+          {t.phases.shortBreak}
         </button>
         <button
           className={`phase-btn ${phase === "longBreak" ? "active" : ""}`}
           onClick={() => onSelectPhase("longBreak")}
         >
-          Nghỉ dài
+          {t.phases.longBreak}
         </button>
       </div>
 
@@ -82,7 +85,7 @@ export const TimerView: React.FC<TimerViewProps> = ({
 
         <div className="timer-center">
           <span className="timer-digits">{timeDisplay}</span>
-          <div className="timer-cycle-dots" title="Chu kỳ trước khi nghỉ dài">
+          <div className="timer-cycle-dots" title={t.timer.cycleTooltip}>
             {Array.from({ length: activePreset.longBreakInterval }).map((_, idx) => (
               <span
                 key={idx}
@@ -94,53 +97,53 @@ export const TimerView: React.FC<TimerViewProps> = ({
       </div>
 
       <div className="timer-controls">
-        <button className="btn-secondary-circle" onClick={onReset} title="Đặt lại đồng hồ">
+        <button className="btn-secondary-circle" onClick={onReset} title={t.timer.resetTitle}>
           <RotateCcw size={16} />
         </button>
 
         <button className="btn-primary-round" onClick={onToggleRun}>
           {isRunning ? (
             <>
-              <Pause size={16} fill="currentColor" /> Tạm dừng
+              <Pause size={16} fill="currentColor" /> {t.timer.pause}
             </>
           ) : (
             <>
-              <Play size={16} fill="currentColor" /> Bắt đầu
+              <Play size={16} fill="currentColor" /> {t.timer.start}
             </>
           )}
         </button>
 
-        <button className="btn-secondary-circle" onClick={onSkip} title="Chuyển sang phiên tiếp theo">
+        <button className="btn-secondary-circle" onClick={onSkip} title={t.timer.skipTitle}>
           <SkipForward size={16} />
         </button>
       </div>
 
       <div className="lofi-card">
         <div className="card-label-row">
-          <span className="card-label">Mục tiêu đang làm</span>
+          <span className="card-label">{t.timer.activeGoal}</span>
           <button className="card-link-btn" onClick={onGoToGoals}>
-            Đổi việc
+            {t.timer.changeTask}
           </button>
         </div>
         {pinnedTask ? (
           <div className="pinned-task-row">
             <span className="pinned-task-name">{pinnedTask.title}</span>
             <span className="pill-task-badge">
-              {pinnedTask.completedPomodoros}/{pinnedTask.estimatedPomodoros} phiên
+              {pinnedTask.completedPomodoros}/{pinnedTask.estimatedPomodoros} {t.timer.sessionsUnit}
             </span>
           </div>
         ) : (
           <div className="pinned-task-row">
             <span className="pinned-task-name" style={{ color: "var(--text-muted)" }}>
-              Chưa chọn đầu việc nào
+              {t.timer.noTaskSelected}
             </span>
           </div>
         )}
 
         <div className="card-label-row" style={{ marginTop: 10, marginBottom: 0 }}>
-          <span className="card-label">Tiến độ hôm nay</span>
+          <span className="card-label">{t.timer.todayProgress}</span>
           <span style={{ fontFamily: "var(--font-mono)", fontSize: 11.5, color: "var(--text-latte)" }}>
-            {todaySessions} / {dailyGoal} phiên
+            {todaySessions} / {dailyGoal} {t.timer.sessionsUnit}
           </span>
         </div>
         <div className="daily-bar-track">
@@ -150,7 +153,7 @@ export const TimerView: React.FC<TimerViewProps> = ({
 
       <div className="lofi-card">
         <div className="card-label-row">
-          <span className="card-label">Preset thời gian</span>
+          <span className="card-label">{t.timer.timePresets}</span>
         </div>
         <div className="preset-chips">
           {presets.map((p) => (
@@ -158,7 +161,7 @@ export const TimerView: React.FC<TimerViewProps> = ({
               key={p.id}
               className={`preset-chip ${p.id === activePreset.id ? "active" : ""}`}
               onClick={() => onSelectPreset(p.id)}
-              title={`${p.focusMinutes}p tập trung / ${p.shortBreakMinutes}p nghỉ ngắn`}
+              title={t.timer.presetTooltip(p.focusMinutes, p.shortBreakMinutes)}
             >
               {p.name} ({p.focusMinutes}/{p.shortBreakMinutes})
             </button>

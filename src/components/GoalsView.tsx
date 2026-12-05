@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { Check, Minus, Pin, Plus, Trash2 } from "lucide-react";
 import { TaskItem } from "../types";
+import { Translations } from "../utils/i18n";
 
 interface GoalsViewProps {
+  t: Translations;
   tasks: TaskItem[];
   pinnedTaskId: string | null;
   todaySessions: number;
@@ -15,6 +17,7 @@ interface GoalsViewProps {
 }
 
 export const GoalsView: React.FC<GoalsViewProps> = ({
+  t,
   tasks,
   pinnedTaskId,
   todaySessions,
@@ -45,10 +48,12 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
         <div className="goal-counter-row">
           <div>
             <div className="card-label" style={{ marginBottom: 2 }}>
-              Mục tiêu hôm nay
+              {t.goals.todayGoal}
             </div>
             <div style={{ fontSize: 12.5, color: "var(--text-latte)" }}>
-              Đã xong <strong style={{ color: "var(--text-cream)" }}>{todaySessions}</strong> / {dailyGoal} phiên
+              {t.goals.completedPrefix}{" "}
+              <strong style={{ color: "var(--text-cream)" }}>{todaySessions}</strong> / {dailyGoal}{" "}
+              {t.goals.sessionsLabel}
             </div>
           </div>
 
@@ -56,7 +61,7 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
             <button
               className="stepper-btn"
               onClick={() => onChangeDailyGoal(Math.max(1, dailyGoal - 1))}
-              title="Giảm mục tiêu ngày"
+              title={t.goals.decreaseGoal}
             >
               <Minus size={13} />
             </button>
@@ -64,7 +69,7 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
             <button
               className="stepper-btn"
               onClick={() => onChangeDailyGoal(Math.min(30, dailyGoal + 1))}
-              title="Tăng mục tiêu ngày"
+              title={t.goals.increaseGoal}
             >
               <Plus size={13} />
             </button>
@@ -78,20 +83,20 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
 
       <div className="lofi-card">
         <div className="card-label-row">
-          <span className="card-label">Thêm đầu việc mới</span>
+          <span className="card-label">{t.goals.addNewTask}</span>
         </div>
         <form className="add-task-form" onSubmit={handleSubmit}>
           <input
             className="lofi-input"
             type="text"
-            placeholder="VD: Viết báo cáo, học tiếng Anh..."
+            placeholder={t.goals.taskPlaceholder}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={80}
           />
           <div className="add-task-bottom">
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 11.5, color: "var(--text-latte)" }}>Số phiên:</span>
+              <span style={{ fontSize: 11.5, color: "var(--text-latte)" }}>{t.goals.estSessions}</span>
               <div className="stepper">
                 <button
                   type="button"
@@ -112,7 +117,7 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
             </div>
 
             <button className="btn-accent-sm" type="submit" disabled={!title.trim()}>
-              <Plus size={14} /> Thêm việc
+              <Plus size={14} /> {t.goals.addTaskBtn}
             </button>
           </div>
         </form>
@@ -121,9 +126,9 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
       <div className="task-list">
         {tasks.length === 0 ? (
           <div className="empty-state">
-            Chưa có đầu việc nào.
+            {t.goals.emptyLine1}
             <br />
-            Thêm mục tiêu đầu tiên và ghim lên thanh đồng hồ nhé!
+            {t.goals.emptyLine2}
           </div>
         ) : (
           tasks.map((task) => {
@@ -136,16 +141,16 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
                 <button
                   className={`task-check ${task.completed ? "checked" : ""}`}
                   onClick={() => onToggleComplete(task.id)}
-                  title={task.completed ? "Đánh dấu chưa xong" : "Đánh dấu hoàn thành"}
+                  title={task.completed ? t.goals.markUndone : t.goals.markDone}
                 >
                   {task.completed && <Check size={12} strokeWidth={3} />}
                 </button>
 
-                <div className="task-content" onClick={() => onPinTask(task.id)} title="Bấm để ghim lên thanh thu gọn">
+                <div className="task-content" onClick={() => onPinTask(task.id)} title={t.goals.clickToPin}>
                   <div className="task-title">{task.title}</div>
                   <div className="task-meta">
-                    {task.completedPomodoros} / {task.estimatedPomodoros} phiên
-                    {isPinned ? " · Đang ghim" : ""}
+                    {task.completedPomodoros} / {task.estimatedPomodoros} {t.goals.sessionsLabel}
+                    {isPinned ? t.goals.pinnedTag : ""}
                   </div>
                 </div>
 
@@ -153,14 +158,14 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
                   <button
                     className={`mini-icon-btn ${isPinned ? "active" : ""}`}
                     onClick={() => onPinTask(task.id)}
-                    title={isPinned ? "Đang ghim lên widget" : "Ghim lên thanh thu gọn"}
+                    title={isPinned ? t.goals.pinnedTooltip : t.goals.pinTooltip}
                   >
                     <Pin size={14} />
                   </button>
                   <button
                     className="mini-icon-btn danger"
                     onClick={() => onDeleteTask(task.id)}
-                    title="Xoá đầu việc"
+                    title={t.goals.deleteTask}
                   >
                     <Trash2 size={14} />
                   </button>

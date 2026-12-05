@@ -1,9 +1,11 @@
 import React from "react";
 import { ChevronDown, Pause, Play } from "lucide-react";
 import { Phase, TaskItem } from "../types";
+import { Translations } from "../utils/i18n";
 import { startWindowDrag } from "../utils/tauriWindow";
 
 interface CollapsedPillProps {
+  t: Translations;
   timeDisplay: string;
   progress: number; // 0 to 1
   isRunning: boolean;
@@ -16,6 +18,7 @@ interface CollapsedPillProps {
 }
 
 export const CollapsedPill: React.FC<CollapsedPillProps> = ({
+  t,
   timeDisplay,
   progress,
   isRunning,
@@ -27,7 +30,6 @@ export const CollapsedPill: React.FC<CollapsedPillProps> = ({
   onDismissAlert,
 }) => {
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Only initiate drag when clicking directly on non-button areas
     const target = e.target as HTMLElement;
     if (target.closest("button")) return;
     onDismissAlert();
@@ -36,16 +38,16 @@ export const CollapsedPill: React.FC<CollapsedPillProps> = ({
 
   const fallbackLabel =
     phase === "focus"
-      ? "Chưa ghim mục tiêu"
+      ? t.pill.noTask
       : phase === "shortBreak"
-      ? "Nghỉ ngắn thư giãn"
-      : "Nghỉ dài nạp năng lượng";
+      ? t.pill.shortBreakFallback
+      : t.pill.longBreakFallback;
 
   return (
     <div
       className={`collapsed-pill ${alertFlash ? "alert-flash" : ""}`}
       onMouseDown={handleMouseDown}
-      title="Kéo để di chuyển vị trí widget"
+      title={t.pill.dragTitle}
     >
       <div className={`pill-status-dot ${isRunning ? "running" : ""}`} />
       <span className="pill-time">{timeDisplay}</span>
@@ -69,9 +71,13 @@ export const CollapsedPill: React.FC<CollapsedPillProps> = ({
             onDismissAlert();
             onToggleRun();
           }}
-          title={isRunning ? "Tạm dừng" : "Bắt đầu"}
+          title={isRunning ? t.pill.pause : t.pill.start}
         >
-          {isRunning ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" style={{ marginLeft: 1.5 }} />}
+          {isRunning ? (
+            <Pause size={15} fill="currentColor" />
+          ) : (
+            <Play size={15} fill="currentColor" style={{ marginLeft: 1.5 }} />
+          )}
         </button>
 
         <button
@@ -80,7 +86,7 @@ export const CollapsedPill: React.FC<CollapsedPillProps> = ({
             onDismissAlert();
             onExpand();
           }}
-          title="Mở rộng bảng điều khiển"
+          title={t.pill.expand}
         >
           <ChevronDown size={17} />
         </button>

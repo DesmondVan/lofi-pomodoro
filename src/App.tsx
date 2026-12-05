@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { AppSettings, PersistedState, Phase, TimerPreset } from "./types";
+import { TRANSLATIONS } from "./utils/i18n";
 import { getTodayKey, loadState, saveState } from "./utils/storage";
 import { playChime } from "./utils/sound";
 import {
@@ -149,11 +150,12 @@ export default function App() {
       setSecondsLeft(getPhaseDurationSeconds(nextPhase, preset));
 
       if (!skipped) {
+        const tr = TRANSLATIONS[curState.settings.language ?? "vi"];
         sendDesktopNotification(
-          "Hoàn thành phiên tập trung!",
+          tr.notifications.focusDoneTitle,
           isLong
-            ? `Tuyệt vời! Đến giờ nghỉ dài ${preset.longBreakMinutes} phút.`
-            : `Nghỉ ngắn ${preset.shortBreakMinutes} phút để thư giãn mắt nhé.`
+            ? tr.notifications.focusDoneLong(preset.longBreakMinutes)
+            : tr.notifications.focusDoneShort(preset.shortBreakMinutes)
         );
       }
 
@@ -164,9 +166,10 @@ export default function App() {
       setSecondsLeft(getPhaseDurationSeconds(nextPhase, preset));
 
       if (!skipped) {
+        const tr = TRANSLATIONS[curState.settings.language ?? "vi"];
         sendDesktopNotification(
-          "Hết giờ nghỉ rồi!",
-          `Sẵn sàng cho phiên tập trung ${preset.focusMinutes} phút tiếp theo.`
+          tr.notifications.breakDoneTitle,
+          tr.notifications.breakDoneBody(preset.focusMinutes)
         );
       }
 
@@ -341,8 +344,8 @@ export default function App() {
     }
   };
 
-  const phaseLabel =
-    phase === "focus" ? "Tập trung" : phase === "shortBreak" ? "Nghỉ ngắn" : "Nghỉ dài";
+  const t = TRANSLATIONS[state.settings.language ?? "vi"];
+  const phaseLabel = t.phases[phase];
 
   const handleHeaderDrag = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
@@ -352,14 +355,19 @@ export default function App() {
   };
 
   const effectiveScale = getEffectiveScale(expanded, state.settings.widgetScale);
+  const acrylicAlpha = Math.max(0.25, Math.min(0.96, state.settings.acrylicOpacity ?? 0.74));
 
   return (
     <div
       className={`app-shell theme-${state.settings.theme} phase-${phase}`}
-      style={{ zoom: effectiveScale }}
+      style={{
+        zoom: effectiveScale,
+        ["--acrylic-alpha" as string]: acrylicAlpha,
+      }}
     >
       {!expanded ? (
         <CollapsedPill
+          t={t}
           timeDisplay={timeDisplay}
           progress={progress}
           isRunning={isRunning}
@@ -375,7 +383,7 @@ export default function App() {
           className={`expanded-panel ${alertFlash ? "alert-flash" : ""}`}
           onClick={() => alertFlash && setAlertFlash(false)}
         >
-          <div className="panel-header" onMouseDown={handleHeaderDrag} title="Kéo để di chuyển">
+          <div className="panel-header" onMouseDown={handleHeaderDrag} title={t.header.dragTitle}>
             <div className="brand-row">
               <div className="brand-icon">
                 <Coffee size={14} />
@@ -388,21 +396,21 @@ export default function App() {
               <button
                 className="icon-btn"
                 onClick={() => handleUpdateSettings({ soundEnabled: !state.settings.soundEnabled })}
-                title={state.settings.soundEnabled ? "Tắt tiếng chuông" : "Bật tiếng chuông"}
+                title={state.settings.soundEnabled ? t.header.mute : t.header.unmute}
               >
                 {state.settings.soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
               </button>
               <button
                 className="icon-btn"
                 onClick={() => handleSetExpanded(false)}
-                title="Thu gọn thành thanh nổi"
+                title={t.header.collapse}
               >
                 <ChevronUp size={17} />
               </button>
               <button
                 className="icon-btn danger"
                 onClick={closeAppWindow}
-                title="Đóng ứng dụng"
+                title={t.header.close}
               >
                 <X size={15} />
               </button>
@@ -417,7 +425,7 @@ export default function App() {
                 setActiveTab("timer");
               }}
             >
-              <Clock size={13} /> Đồng hồ
+              <Clock size={13} /> {t.tabs.timer}
             </button>
             <button
               className={`nav-tab ${activeTab === "goals" ? "active" : ""}`}
@@ -426,7 +434,7 @@ export default function App() {
                 setActiveTab("goals");
               }}
             >
-              <ListTodo size={13} /> Mục tiêu
+              <ListTodo size={13} /> {t.tabs.goals}
             </button>
             <button
               className={`nav-tab ${activeTab === "stats" ? "active" : ""}`}
@@ -435,7 +443,7 @@ export default function App() {
                 setActiveTab("stats");
               }}
             >
-              <BarChart3 size={13} /> Thống kê
+              <BarChart3 size={13} /> {t.tabs.stats}
             </button>
             <button
               className={`nav-tab ${activeTab === "settings" ? "active" : ""}`}
@@ -444,13 +452,14 @@ export default function App() {
                 setActiveTab("settings");
               }}
             >
-              <SlidersHorizontal size={13} /> Cài đặt
+              <SlidersHorizontal size={13} /> {t.tabs.settings}
             </button>
           </div>
 
           <div className="panel-body">
             {activeTab === "timer" && (
               <TimerView
+                t={t}
                 phase={phase}
                 timeDisplay={timeDisplay}
                 progress={progress}
@@ -475,6 +484,7 @@ export default function App() {
 
             {activeTab === "goals" && (
               <GoalsView
+                t={t}
                 tasks={state.tasks}
                 pinnedTaskId={state.pinnedTaskId}
                 todaySessions={todaySessions}
@@ -488,11 +498,12 @@ export default function App() {
             )}
 
             {activeTab === "stats" && (
-              <StatsView history={state.history} dailyGoal={state.settings.dailyGoal} />
+              <StatsView t={t} history={state.history} dailyGoal={state.settings.dailyGoal} />
             )}
 
             {activeTab === "settings" && (
               <SettingsView
+                t={t}
                 settings={state.settings}
                 presets={state.presets}
                 activePreset={activePreset}
