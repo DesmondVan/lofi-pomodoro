@@ -58,12 +58,19 @@ export function buildCustomThemeVars(theme: CustomTheme): React.CSSProperties {
   const muted = mixRgb(text, bg, 0.5);
   const onAccent = luminance(focus) > 0.56 ? "#1b1411" : "#fffaf4";
 
+  const panelAlpha = isLight ? 0.82 : 0.74;
+  const panelBottomAlpha = isLight ? 0.86 : 0.78;
+  const cocoaAlpha = isLight ? 0.64 : 0.58;
+  const cocoaHoverAlpha = isLight ? 0.78 : 0.72;
+  const walnutAlpha = isLight ? 0.64 : 0.52;
+
   return {
-    ["--rgb-panel-top" as string]: rgbStr(panelTop),
-    ["--rgb-panel-bottom" as string]: rgbStr(panelBottom),
-    ["--rgb-cocoa" as string]: rgbStr(cocoa),
-    ["--rgb-cocoa-hover" as string]: rgbStr(cocoaHover),
-    ["--rgb-walnut" as string]: rgbStr(walnut),
+    ["--bg-espresso" as string]: `rgba(${rgbStr(bg)}, ${panelAlpha})`,
+    ["--bg-panel-top" as string]: `rgba(${rgbStr(panelTop)}, ${panelAlpha})`,
+    ["--bg-panel-bottom" as string]: `rgba(${rgbStr(panelBottom)}, ${panelBottomAlpha})`,
+    ["--bg-cocoa" as string]: `rgba(${rgbStr(cocoa)}, ${cocoaAlpha})`,
+    ["--bg-cocoa-hover" as string]: `rgba(${rgbStr(cocoaHover)}, ${cocoaHoverAlpha})`,
+    ["--bg-walnut" as string]: `rgba(${rgbStr(walnut)}, ${walnutAlpha})`,
     ["--bg-tabs-bar" as string]: isLight ? "rgba(0, 0, 0, 0.06)" : "rgba(0, 0, 0, 0.25)",
     ["--border-warm" as string]: isLight ? "rgba(0, 0, 0, 0.14)" : "rgba(255, 255, 255, 0.14)",
     ["--border-strong" as string]: isLight ? "rgba(0, 0, 0, 0.25)" : "rgba(255, 255, 255, 0.26)",

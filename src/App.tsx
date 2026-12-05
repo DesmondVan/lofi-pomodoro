@@ -381,7 +381,6 @@ export default function App() {
   };
 
   const effectiveScale = getEffectiveScale(expanded, state.settings.widgetScale);
-  const acrylicAlpha = Math.max(0.25, Math.min(0.96, state.settings.acrylicOpacity ?? 0.74));
 
   const activeCustomTheme = useMemo(() => {
     if (previewCustomTheme) return previewCustomTheme;
@@ -399,7 +398,6 @@ export default function App() {
       style={{
         ...customThemeStyle,
         zoom: effectiveScale,
-        ["--acrylic-alpha" as string]: acrylicAlpha,
       }}
     >
       {!expanded ? (

@@ -110,7 +110,6 @@ export function getDefaultState(): PersistedState {
       theme: "espresso",
       widgetScale: 1,
       language: "vi",
-      acrylicOpacity: 0.74,
     },
     windowPos: null,
   };

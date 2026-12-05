@@ -173,8 +173,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setNewName("");
   };
 
-  const acrylicPct = Math.round((settings.acrylicOpacity ?? 0.74) * 100);
-
   return (
     <>
       <div className="lofi-card">
@@ -341,31 +339,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </div>
         )}
-      </div>
-
-      <div className="lofi-card">
-        <div className="card-label-row" style={{ marginBottom: 2 }}>
-          <span className="card-label">{t.settings.acrylic}</span>
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: 11.5, color: "var(--phase-accent)" }}>
-            {acrylicPct}%
-          </span>
-        </div>
-        <div className="setting-desc">{t.settings.acrylicDesc}</div>
-        <div className="slider-wrap">
-          <input
-            className="lofi-slider"
-            type="range"
-            min={25}
-            max={96}
-            step={1}
-            value={acrylicPct}
-            onChange={(e) => onUpdateSettings({ acrylicOpacity: Number(e.target.value) / 100 })}
-          />
-          <div className="slider-labels">
-            <span>{t.settings.acrylicClear}</span>
-            <span>{t.settings.acrylicSolid}</span>
-          </div>
-        </div>
       </div>
 
       <div className="lofi-card">

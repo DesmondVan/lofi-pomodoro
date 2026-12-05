@@ -95,10 +95,6 @@ export interface Translations {
     importPlaceholder: string;
     importApply: string;
     importError: string;
-    acrylic: string;
-    acrylicDesc: string;
-    acrylicClear: string;
-    acrylicSolid: string;
     widgetScale: string;
     widgetScaleDesc: string;
     customizeTime: (presetName: string) => string;
@@ -227,10 +223,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       importPlaceholder: 'Dán mã JSON theme vào đây...',
       importApply: "Nhập",
       importError: "JSON theme không hợp lệ (cần name, bg, text, focusAccent, breakAccent).",
-      acrylic: "Độ mờ nền Acrylic",
-      acrylicDesc: "Giảm xuống để nhìn xuyên mờ nền nhiều hơn",
-      acrylicClear: "Trong mờ",
-      acrylicSolid: "Đậm hơn",
       widgetScale: "Kích thước widget",
       widgetScaleDesc: "Phóng to / thu nhỏ toàn bộ thanh widget nổi",
       customizeTime: (name) => `Tuỳ chỉnh thời gian (${name})`,
@@ -367,10 +359,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       importPlaceholder: "Paste theme JSON here...",
       importApply: "Import",
       importError: "Invalid theme JSON (needs name, bg, text, focusAccent, breakAccent).",
-      acrylic: "Acrylic opacity",
-      acrylicDesc: "Lower for more frosted glass transparency",
-      acrylicClear: "Translucent",
-      acrylicSolid: "Solid",
       widgetScale: "Widget scale",
       widgetScaleDesc: "Resize the floating widget",
       customizeTime: (name) => `Customize timer (${name})`,

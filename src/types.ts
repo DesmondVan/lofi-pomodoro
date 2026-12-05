@@ -51,7 +51,6 @@ export interface AppSettings {
   theme: ThemeId;
   widgetScale: number;
   language: Language;
-  acrylicOpacity: number;
 }
 
 export interface WindowPos {
